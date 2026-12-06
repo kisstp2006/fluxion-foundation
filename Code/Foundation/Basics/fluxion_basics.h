@@ -82,6 +82,8 @@
  * the compiler has no way to insist. */
 #if FX_COMPILER_GNU || FX_COMPILER_CLANG
 # define FX_ALWAYS_INLINE inline __attribute__((always_inline))
+#elif FX_COMPILER_MSVC
+# define FX_ALWAYS_INLINE __forceinline
 #else
 # define FX_ALWAYS_INLINE inline
 #endif
@@ -89,6 +91,8 @@
 /* Never inlined: the cold path kept out of the hot one. */
 #if FX_COMPILER_GNU || FX_COMPILER_CLANG
 # define FX_NOINLINE __attribute__((noinline))
+#elif FX_COMPILER_MSVC
+# define FX_NOINLINE __declspec(noinline)
 #else
 # define FX_NOINLINE
 #endif
