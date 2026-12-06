@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: BSL-1.0
+
+.{
+    .name = .fluxion_foundation,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.17.0",
+    .fingerprint = 0x998f68f9f0f14c9a,
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "Code",
+        "UnitTests",
+        "LICENSE",
+        "README.md",
+    },
+}
