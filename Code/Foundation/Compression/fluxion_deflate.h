@@ -8,10 +8,11 @@
  *                the caller sized; codes of up to 11 bits (lengths) and 8
  *                bits (distances) are looked up in one step, the rest in two,
  *                and a refill reads eight bytes at once
- *   fx_deflate   lazy matching on hash chains, as zlib's default level does,
- *                and each block written dynamic, fixed or stored, whichever
- *                is smallest; the input is taken 64 KiB at a time, each piece
- *                matched only within itself
+ *   fx_deflate   lazy matching on hash chains keyed on four bytes, about as
+ *                small as zlib's default level and faster, and each block
+ *                written dynamic, fixed or stored, whichever is smallest;
+ *                the input is taken 64 KiB at a time, each piece matched
+ *                only within itself
  *
  * Every function is defined here, static inline. Neither allocates: the
  * tables live in a struct the caller provides, so one can be kept and used
@@ -445,17 +446,23 @@ FX_DEFLATE_API void fx_deflate_flush(fx_deflate_writer *w) {
     }
 }
 
-/* Hash chains over one piece, lazy matching: a match is taken only if the
- * one starting a byte later is no longer. */
+static inline uint32_t fx_deflate_load32(const uint8_t *p) {
+    uint32_t v;
+    memcpy(&v, p, 4);
+    return v;
+}
+
+/* Hash chains over one piece, keyed on four bytes, lazy matching: a match is
+ * taken only if the one starting a byte later is no longer. */
 FX_DEFLATE_API void fx_deflate_match(fx_deflate_state *s, const uint8_t *in, size_t n) {
-    enum { GOOD = 8, LAZY = 16, NICE = 128, CHAIN = 128, TOO_FAR = 4096 };
+    enum { GOOD = 4, LAZY = 8, NICE = 128, CHAIN = 96 };
     unsigned bits = 8;
     while (bits < FX_DEFLATE_HASH_BITS && ((size_t)1 << bits) < n) bits++;
     memset(s->head, 0xff, sizeof(uint16_t) << bits);
     memset(s->freq_litlen, 0, sizeof s->freq_litlen);
     memset(s->freq_dist, 0, sizeof s->freq_dist);
     s->count = 0;
-#define FX_DEFLATE_HASH(p) ((((uint32_t)in[p] | (uint32_t)in[(p) + 1] << 8 | (uint32_t)in[(p) + 2] << 16) * 0x9E3779B1u) >> (32 - bits))
+#define FX_DEFLATE_HASH(p) ((fx_deflate_load32(in + (p)) * 0x9E3779B1u) >> (32 - bits))
 #define FX_DEFLATE_INSERT(p) (s->prev[p] = s->head[h = FX_DEFLATE_HASH(p)], s->head[h] = (uint16_t)(p))
 #define FX_DEFLATE_LITERAL(p) (s->litlen[s->count] = in[p], s->dist[s->count++] = 0, s->freq_litlen[in[p]]++)
     size_t prev_len = 0, prev_dist = 0, pos = 0;
@@ -463,7 +470,7 @@ FX_DEFLATE_API void fx_deflate_match(fx_deflate_state *s, const uint8_t *in, siz
     uint32_t h;
     while (pos < n) {
         size_t best = 0, best_dist = 0;
-        if (pos + FX_DEFLATE_MIN_MATCH <= n) {
+        if (pos + 4 <= n) {
             FX_DEFLATE_INSERT(pos);
             size_t limit = n - pos < FX_DEFLATE_MAX_MATCH ? n - pos : FX_DEFLATE_MAX_MATCH;
             if (prev_len < LAZY && prev_len < limit) {
@@ -471,8 +478,9 @@ FX_DEFLATE_API void fx_deflate_match(fx_deflate_state *s, const uint8_t *in, siz
                 best = prev_len > 2 ? prev_len : 2;
                 for (unsigned c = s->prev[pos]; c != 0xffff && pos - c <= FX_DEFLATE_WINDOW && chain--; c = s->prev[c]) {
                     const uint8_t *a = in + c, *b = in + pos;
-                    if (a[best] != b[best] || a[0] != b[0] || a[1] != b[1]) continue;
-                    size_t len = 2;
+                    /* The byte that would make it longer, then the first four. */
+                    if (a[best] != b[best] || fx_deflate_load32(a) != fx_deflate_load32(b)) continue;
+                    size_t len = 4;
                     while (len + 8 <= limit) {
                         uint64_t x, y;
                         memcpy(&x, a + len, 8), memcpy(&y, b + len, 8);
@@ -490,7 +498,7 @@ FX_DEFLATE_API void fx_deflate_match(fx_deflate_state *s, const uint8_t *in, siz
                         if (len >= NICE || len == limit) break;
                     }
                 }
-                if (best_dist == 0 || (best == FX_DEFLATE_MIN_MATCH && best_dist > TOO_FAR)) best = 0;
+                if (best_dist == 0) best = 0;
             } else {
                 best = 0;
             }
@@ -502,7 +510,7 @@ FX_DEFLATE_API void fx_deflate_match(fx_deflate_state *s, const uint8_t *in, siz
             s->freq_dist[fx_deflate_dist_code((unsigned)prev_dist)]++;
             size_t stop = pos - 1 + prev_len;
             for (pos++; pos < stop; pos++)
-                if (pos + FX_DEFLATE_MIN_MATCH <= n) FX_DEFLATE_INSERT(pos);
+                if (pos + 4 <= n) FX_DEFLATE_INSERT(pos);
             prev_len = 0, waiting = false;
             continue;
         }
