@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 .{
     .name = .fluxion_foundation,
@@ -11,7 +11,8 @@
         "build.zig.zon",
         "Code",
         "UnitTests",
-        "LICENSE",
+        "LICENSE-MIT",
+        "LICENSE-APACHE",
         "README.md",
     },
 }

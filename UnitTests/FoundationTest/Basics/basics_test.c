@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* fluxion_basics.h against what the compiler itself says, and the harness
  * the other cores' tests use. */
 #include <string.h>

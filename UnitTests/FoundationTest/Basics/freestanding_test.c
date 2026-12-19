@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The freestanding headers, compiled where they stand in: wasm32 with no C
  * library. Only compiled: the functions are the program's to supply. */
 #include <math.h>

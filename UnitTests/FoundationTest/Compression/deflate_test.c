@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Deflate and inflate: streams other encoders wrote, a round trip of every
  * kind of input, and the ways a broken stream is caught. */
 #include <stdlib.h>

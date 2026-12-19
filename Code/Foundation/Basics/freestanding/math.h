@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* What a Fluxion C core takes from <math.h> where it is built without a C
  * library: the functions the compiler's own runtime supplies there, and the
  * classifications the compiler answers itself. */

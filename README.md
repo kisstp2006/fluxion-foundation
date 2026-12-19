@@ -88,4 +88,4 @@ zig build test   # the Basics against the compiler, the freestanding headers bui
 
 ## Licence
 
-Boost Software License 1.0. See `LICENSE`.
+MIT OR Apache-2.0, at your option. See `LICENSE-MIT` and `LICENSE-APACHE`.
